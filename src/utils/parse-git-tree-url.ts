@@ -11,6 +11,19 @@ const TREE_URL_PATTERNS = [
 ];
 
 /**
+ * `decodeURIComponent` throws on a stray `%` (a hand-typed ref, a URL clipped by
+ * a mail client). The paste box feeds this parser straight from its submit
+ * handler, so a throw must never escape: keep the raw segment instead.
+ */
+function decodeSegment(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
  * Split a git host's browser folder URL into a cloneable source, ref and repo
  * path. A ref containing `/` is ambiguous in these URLs, so only its first
  * segment is taken as the ref.
@@ -36,8 +49,8 @@ export function parseGitTreeUrl(
     if (groups) {
       return {
         source: `${parsed.protocol}//${userinfo}${parsed.host}/${groups.repo.replace(/\.git$/, "")}`,
-        ref: decodeURIComponent(groups.ref),
-        repoPath: groups.path ? decodeURIComponent(groups.path) : null,
+        ref: decodeSegment(groups.ref),
+        repoPath: groups.path ? decodeSegment(groups.path) : null,
       };
     }
   }
